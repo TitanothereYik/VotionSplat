@@ -241,6 +241,11 @@ begin
     exit;
   end;
   Lower := LowerCase(Dir);
+  if Pos('progra~', Lower) > 0 then
+  begin
+    Result := 'Do not install in Program Files. Example: C:\VotionSplat';
+    exit;
+  end;
   Pf64 := LowerCase(AddBackslash(ExpandConstant('{commonpf64}')));
   Pf32 := LowerCase(AddBackslash(ExpandConstant('{commonpf32}')));
   if ((Pf64 <> '') and (Copy(Lower, 1, Length(Pf64)) = Pf64)) or ((Pf32 <> '') and (Copy(Lower, 1, Length(Pf32)) = Pf32)) then
