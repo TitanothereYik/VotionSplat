@@ -81,10 +81,25 @@ $sumPath = Join-Path $outDir "$setupName-SHA256SUMS.txt"
 [IO.File]::WriteAllLines($sumPath, $sumLines, [Text.UTF8Encoding]::new($false))
 
 if ($bins.Count -gt 1) {
-    $bad = @($bins[0..($bins.Count - 2)] | Where-Object { $_.Length -ne 2000000000 })
+    $rounded = [int64]$exe.Length
+    if (($rounded % 512) -ne 0) {
+        $rounded += 512 - ($rounded % 512)
+    }
+    $expectedFirst = [int64]2000000000 - $rounded
+    $bad = New-Object System.Collections.Generic.List[string]
+    if ($bins[0].Length -ne $expectedFirst) {
+        $bad.Add("$($bins[0].Name) $($bins[0].Length) expected $expectedFirst")
+    }
+    if ($bins.Count -gt 2) {
+        foreach ($middle in $bins[1..($bins.Count - 2)]) {
+            if ($middle.Length -ne 2000000000) {
+                $bad.Add("$($middle.Name) $($middle.Length) expected 2000000000")
+            }
+        }
+    }
     if ($bad.Count -gt 0) {
-        "WARNING: a slice is not 2000000000 bytes. The SliceProblem check must change."
-        $bad | ForEach-Object { "{0} {1}" -f $_.Name, $_.Length }
+        "WARNING: a slice size does not match DiskSliceSize. The SliceProblem check must change."
+        $bad | ForEach-Object { $_ }
         exit 1
     }
 }

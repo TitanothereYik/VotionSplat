@@ -93,10 +93,19 @@ Type: filesandordirs; Name: "{app}\docs"
 Type: filesandordirs; Name: "{app}\bin"
 
 [Code]
+function RoundUpCluster(Value: Integer): Integer;
+begin
+  { Inno's default DiskClusterSize. Disk 1 holds Setup.exe and Setup-1.bin. }
+  if (Value mod 512) = 0 then
+    Result := Value
+  else
+    Result := Value + (512 - (Value mod 512));
+end;
+
 function SliceProblem: String;
 var
   Base, Name: String;
-  I, Count, Size: Integer;
+  I, Count, Size, ExeSize, Expected: Integer;
 begin
   Result := '';
   Base := ChangeFileExt(ExpandConstant('{srcexe}'), '');
@@ -115,7 +124,22 @@ begin
   for I := 1 to Count - 1 do
   begin
     Name := Base + '-' + IntToStr(I) + '.bin';
-    if (not FileSize(Name, Size)) or (Size <> 2000000000) then
+    if not FileSize(Name, Size) then
+    begin
+      Result := ExtractFileName(Name) + ' is incomplete. Download it again.';
+      exit;
+    end;
+    Expected := 2000000000;
+    if I = 1 then
+    begin
+      if not FileSize(ExpandConstant('{srcexe}'), ExeSize) then
+      begin
+        Result := 'Setup.exe could not be read.';
+        exit;
+      end;
+      Expected := 2000000000 - RoundUpCluster(ExeSize);
+    end;
+    if Size <> Expected then
     begin
       Result := ExtractFileName(Name) + ' is incomplete. Download it again.';
       exit;
