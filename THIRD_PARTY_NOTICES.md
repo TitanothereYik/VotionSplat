@@ -19,7 +19,7 @@ VotionSplat includes or was built from the following works. Each pin is the comm
 
 ### GPL note
 
-ComfyUI and ComfyUI_UltimateSDUpscale are GPL-3.0, and the installer ships them inside the app. The 3.0 installer is for internal use. Do not post it publicly unless the matching source (this repository at the release tag plus the pinned upstream commits above) is offered with it.
+ComfyUI and ComfyUI_UltimateSDUpscale are GPL-3.0, and the installer ships them inside the app. The installer is public. It ships those parts with `docs\SOURCE.txt`, which points to this repository at the release tag and the pinned upstream commits above. The licence texts are in `docs\licenses`.
 
 ## Model weights
 

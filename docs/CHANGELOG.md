@@ -1,10 +1,18 @@
 # Changelog
 
-## Unreleased
+## 3.0.2
 
 - Home's model cards keep their full height and scroll on short windows.
 - README shows all six pages at the same size and links VotionSplat-UnrealPlugin as the way to get the best result in Unreal.
 - HY-World 2.0 carries its required NOTICE, and THIRD_PARTY_NOTICES names its license.
+- SeedVR2 uses NumPy 2.5.2. NumPy 2.5.4 was blocked by Windows Smart App Control.
+- Setup checks that every slice is present, warns about the GPU and Smart App Control, rejects an unsafe install path, and refuses to upgrade while VotionSplat is running. The licence page is required.
+- An upgrade removes the old app and Python environments and keeps `models`, `outputs`, and `.hf_cache`.
+- The install doctor checks files, native programs, the four environments, and the GPU. Start > VotionSplat system check runs it again. `install_check.log` names a blocked or damaged file and says what to do.
+- Code signing is ready and stays off until `VOTIONSPLAT_SIGN_MODE` is set.
+- A failed model download is retried. A gated Hugging Face model says to accept the model licence and set `HF_TOKEN`.
+- A job that hits a blocked program file tells you to run the system check.
+- The public installer ships the GPL-3.0 parts with `docs\SOURCE.txt` and the licence texts in `docs\licenses`.
 
 ## 3.0.1
 
