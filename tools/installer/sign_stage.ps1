@@ -29,7 +29,7 @@ function Get-Unsigned([array]$Files) {
     foreach ($file in $Files) {
         $index += 1
         if (($index % 200) -eq 0) {
-            "signature scan $index"
+            Write-Host "signature scan $index"
         }
         $status = (Get-AuthenticodeSignature -LiteralPath $file.FullName).Status
         if ($status -ne "Valid") {
@@ -40,7 +40,7 @@ function Get-Unsigned([array]$Files) {
 }
 
 function Write-Report([array]$All, [System.Collections.Generic.List[System.IO.FileInfo]]$Unsigned) {
-    $groups = $Unsigned | ForEach-Object {
+    $groups = @($Unsigned | Where-Object { $_ -is [System.IO.FileInfo] }) | ForEach-Object {
         $rel = $_.FullName.Substring($Stage.Length).TrimStart("\")
         $parts = $rel -split "\\"
         if ($parts.Length -ge 2) { "$($parts[0])\$($parts[1])" } else { $parts[0] }
