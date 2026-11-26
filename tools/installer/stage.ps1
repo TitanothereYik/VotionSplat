@@ -64,6 +64,28 @@ Copy-Item -LiteralPath "$Root\docs\unreal\VS_OCIO.ocio" -Destination "$Stage\doc
 Copy-Item -LiteralPath "$Root\THIRD_PARTY_NOTICES.md" -Destination "$Stage\docs\THIRD_PARTY_NOTICES.md" -Force
 Copy-Item -LiteralPath "$Root\LICENSE" -Destination "$Stage\docs\LICENSE" -Force
 Copy-Item -LiteralPath "$Root\vendor\sam3\LICENSE" -Destination "$Stage\docs\licenses\SAM_LICENSE.txt" -Force
+Copy-Item -LiteralPath "$Root\docs\MODELS.md" -Destination "$Stage\docs\MODELS.md" -Force
+Copy-Item -LiteralPath "$Root\vendor\comfyui\LICENSE" -Destination "$Stage\docs\licenses\ComfyUI_LICENSE.txt" -Force
+Copy-Item -LiteralPath "$Root\vendor\ultimatesd\LICENSE" -Destination "$Stage\docs\licenses\UltimateSDUpscale_LICENSE.txt" -Force
+Copy-Item -LiteralPath "$Root\vendor\hyworld\HY-World-License.txt" -Destination "$Stage\docs\licenses\HY-World-License.txt" -Force
+Copy-Item -LiteralPath "$Root\vendor\hyworld\NOTICE.txt" -Destination "$Stage\docs\licenses\NOTICE.txt" -Force
+
+$versionText = Get-Content -LiteralPath "$Root\app\version.py" -Raw
+if ($versionText -notmatch 'APP_VERSION\s*=\s*"([^"]+)"') {
+    throw "APP_VERSION was not found in app\version.py"
+}
+$version = $Matches[1]
+$sourceNote = @"
+VotionSplat $version source
+
+The corresponding source for this installer is the public repository
+https://github.com/TitanothereYik/VotionSplat at tag v$version.
+
+ComfyUI and ComfyUI_UltimateSDUpscale are GPL-3.0. Their source is that same
+tag together with the pinned upstream commits listed in
+docs\THIRD_PARTY_NOTICES.md. The license texts are in docs\licenses.
+"@
+[IO.File]::WriteAllText("$Stage\docs\SOURCE.txt", ($sourceNote.Trim() + "`r`n"), [Text.UTF8Encoding]::new($false))
 
 $python = "$env:LOCALAPPDATA\Programs\Python\Python312"
 if (-not (Test-Path "$python\python.exe")) {
@@ -76,3 +98,4 @@ if ($LASTEXITCODE -ge 8) {
 
 $bytes = (Get-ChildItem -LiteralPath $Stage -Recurse -File -Force | Measure-Object -Property Length -Sum).Sum
 "{0:N1} GB staged at {1}" -f ($bytes / 1GB), $Stage
+exit 0
