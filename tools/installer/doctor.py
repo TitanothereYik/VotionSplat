@@ -106,6 +106,8 @@ def iter_native(root: Path, exclude_data_dirs: bool):
         if exclude_data_dirs:
             dirnames[:] = [name for name in dirnames if name not in SKIP_DIRS]
         for name in filenames:
+            if name.lower() == "unins000.exe":
+                continue
             if Path(name).suffix.lower() in NATIVE_SUFFIXES:
                 yield Path(dirpath) / name
 
