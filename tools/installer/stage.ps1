@@ -30,7 +30,7 @@ $excludeDirs = @(
     "__pycache__",
     ".git"
 )
-& robocopy $Root $Stage /MIR /XD $excludeDirs /XF *.log expand_fit.json hires_fit.json notk_only.txt /NFL /NDL /NJH /NJS /nc /ns /np
+& robocopy $Root $Stage /MIR /XD $excludeDirs /XF *.log expand_fit.json hires_fit.json notk_only.txt .git /NFL /NDL /NJH /NJS /nc /ns /np
 if ($LASTEXITCODE -ge 8) {
     throw "robocopy failed with exit $LASTEXITCODE"
 }
