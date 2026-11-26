@@ -312,7 +312,15 @@ def fetch_one(entry: dict, root: Path, cache: Path) -> str:
             return fetch_bundled(entry, root)
     except Exception as exc:
         progress(entry["id"], "fail")
-        log(f"MISSING_{entry['id']} ({type(exc).__name__}: {exc})")
+        text = f"{type(exc).__name__}: {exc}"
+        if type(exc).__name__ == "GatedRepoError" or "401" in text or "403" in text:
+            repo = entry.get("repo", "")
+            log(
+                f"MISSING_{entry['id']} needs Hugging Face access: "
+                f"accept the licence at https://huggingface.co/{repo} and set HF_TOKEN"
+            )
+            return f"GATED_{entry['id']}"
+        log(f"MISSING_{entry['id']} ({text})")
         return f"MISSING_{entry['id']}"
     progress(entry["id"], "fail")
     log(f"MISSING_{entry['id']} unknown kind {kind}")
@@ -361,8 +369,14 @@ def main(argv: list[str] | None = None) -> int:
     worst = 0
     for entry in entries:
         token = fetch_one(entry, root, cache)
+        attempt = 0
+        while token.startswith("MISSING") and attempt < 2:
+            attempt += 1
+            log(f"retry {attempt}/2 {entry['id']}")
+            time.sleep(10 if attempt == 1 else 30)
+            token = fetch_one(entry, root, cache)
         log(f"{entry['label']}\t{token}")
-        if token.startswith("MISSING"):
+        if token.startswith("MISSING") or token.startswith("GATED"):
             worst = 1
     log("STATUS // download finished")
     return worst

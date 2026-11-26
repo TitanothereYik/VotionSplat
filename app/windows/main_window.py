@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 from PySide6.QtCore import QProcess, QProcessEnvironment, Qt, QTimer, Signal
@@ -27,6 +28,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QMainWindow,
+    QMessageBox,
     QProgressBar,
     QPushButton,
     QRadioButton,
@@ -358,6 +360,7 @@ class MainWindow(QMainWindow):
         self._splat_view_bad: tuple[str, int] | None = None
         self._expect_kill = False
         self._out_buf = ""
+        self._native_block = False
         self._stat_cells: dict[str, StatCell] = {}
         self._downloading = False
         self._florence_hub = ""
@@ -1165,6 +1168,7 @@ class MainWindow(QMainWindow):
             return False
         self._stop_splat_view()
         self._out_buf = ""
+        self._native_block = False
         self._refresh_status()
         self._downloading = label == "download"
         if self._downloading:
@@ -1202,6 +1206,8 @@ class MainWindow(QMainWindow):
         self._out_buf += data.replace("\r\n", "\n").replace("\r", "\n")
         while "\n" in self._out_buf:
             line, self._out_buf = self._out_buf.split("\n", 1)
+            if any(token in line for token in ("DLL load failed", "WinError 4551", "WinError 1260", "WinError 225")):
+                self._native_block = True
             self._handle_worker_line(line)
 
     def _on_proc_error(self, error: QProcess.ProcessError) -> None:
@@ -1231,6 +1237,8 @@ class MainWindow(QMainWindow):
     def _on_proc_finished(self, code: int, status: QProcess.ExitStatus) -> None:
         self._close_job_log()
         if self._out_buf:
+            if any(token in self._out_buf for token in ("DLL load failed", "WinError 4551", "WinError 1260", "WinError 225")):
+                self._native_block = True
             self._handle_worker_line(self._out_buf)
             self._out_buf = ""
         if self._expect_kill:
@@ -1241,6 +1249,9 @@ class MainWindow(QMainWindow):
             self._append_log(f"STATUS // stopped — exit {code}")
         else:
             self._append_log("STATUS // exit 0")
+        if code != 0 and self._native_block and not self._expect_kill:
+            self._append_log("STATUS // a program file could not load. Run Start > VotionSplat system check.")
+            self._offer_system_check()
         label = self._job_label
         cancelled = self._expect_kill
         self._expect_kill = False
@@ -1255,6 +1266,27 @@ class MainWindow(QMainWindow):
             for page in self._hy_pages():
                 page.on_job_finished(label, 1 if cancelled else code)
         self._ensure_splat_view()
+
+    def _offer_system_check(self) -> None:
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Icon.Warning)
+        box.setWindowTitle("VotionSplat")
+        box.setText("A program file could not load. Run the system check for the details.")
+        run = box.addButton("Run system check", QMessageBox.ButtonRole.ActionRole)
+        box.addButton(QMessageBox.StandardButton.Close)
+        box.exec()
+        if box.clickedButton() is run:
+            self._run_system_check()
+
+    def _run_system_check(self) -> None:
+        runtime = REPO_ROOT / "runtime" / "python312" / "python.exe"
+        program = str(runtime if runtime.is_file() else Path(sys.executable))
+        doctor = REPO_ROOT / "tools" / "installer" / "doctor.py"
+        QProcess.startDetached(
+            program,
+            [str(doctor), "--app-dir", str(REPO_ROOT), "--mode", "full", "--open"],
+            str(REPO_ROOT),
+        )
 
     def _external_expand_log(self) -> Path | None:
         found = list((REPO_ROOT / "outputs").glob("*/hyworld/_votion/logs/hy_expand_kept.log"))
