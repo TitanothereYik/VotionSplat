@@ -48,3 +48,4 @@ foreach ($rel in $venvs) {
     }
 }
 "venvs point at $python"
+exit 0
