@@ -255,7 +255,8 @@ class Fit:
             if free < file_gb + RAM_SPARE_GB:
                 raise RuntimeError(
                     f"RAM // {free:.1f} GB of system RAM is free; keeping the DiT in RAM needs about "
-                    f"{file_gb + RAM_SPARE_GB:.0f} GB"
+                    f"{file_gb + RAM_SPARE_GB:.0f} GB. This worker holds {ram_used_gb():.1f} GB; "
+                    f"close other programs or workers using memory and run again"
                 )
             model, ws_cfg, _stats = build_dit(
                 transformer_cfg, config_path, weights, self.device, load_device="cpu"

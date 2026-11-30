@@ -110,13 +110,17 @@ def load_bank_into(bank, path: Path) -> None:
     bank.mem_size = len(frames)
 
 
-def _encode_text(prompt: str):
+def _encode_text(prompt: str, text=None, tokenizer=None):
+    """Prompt embeds. Pass ``text`` and ``tokenizer`` from an earlier call to reuse them."""
     from transformers import AutoTokenizer
 
     from engine.worldstereo.encoders import load_umt5
 
-    tokenizer = AutoTokenizer.from_pretrained(str(WAN_CFG / "tokenizer"), local_files_only=True)
-    text = load_umt5(WAN_CFG).to("cuda").eval()
+    if tokenizer is None:
+        tokenizer = AutoTokenizer.from_pretrained(str(WAN_CFG / "tokenizer"), local_files_only=True)
+    if text is None:
+        text = load_umt5(WAN_CFG)
+    text = text.to("cuda").eval()
     tokens = tokenizer(
         prompt,
         padding="max_length",

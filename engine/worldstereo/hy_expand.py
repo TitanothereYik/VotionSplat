@@ -35,6 +35,12 @@ def _log(msg: str) -> None:
     print(msg, flush=True)
 
 
+def _ram_free() -> float:
+    from engine.worldstereo.budget import ram_free_gb
+
+    return ram_free_gb()
+
+
 def _depth_median(root: Path) -> float:
     blob = torch.load(root / "full_depth_prediction.pt", map_location="cpu", weights_only=False)
     distance = blob["distance"].detach().float().cpu()
@@ -177,7 +183,14 @@ def generate(
     embeds = {}
     text = tokenizer = None
     for key, prompt in prompts.items():
-        embeds[key], text, tokenizer = _encode_text(prompt)
+        # One umT5 load for every prompt. Loading it per prompt left two copies in RAM.
+        embeds[key], text, tokenizer = _encode_text(prompt, text, tokenizer)
+    if text is not None:
+        # The pipeline only gets prompt_embeds, so the ~11 GB of umT5 weights are dead
+        # weight in system RAM. The DiT needs that RAM. Keep the module as an empty shell.
+        text.to("meta")
+        gc.collect()
+        _log(f"STATUS // text encoder dropped from RAM; ram_free_gb={_ram_free():.1f}")
     text_holder = {"tokenizer": tokenizer, "encoder": text}
     clip = None
     processor = None

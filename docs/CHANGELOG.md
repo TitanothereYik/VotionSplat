@@ -13,6 +13,7 @@
 - A failed model download is retried. A gated Hugging Face model says to accept the model licence and set `HF_TOKEN`.
 - A job that hits a blocked program file tells you to run the system check.
 - The public installer ships the GPL-3.0 parts with `docs\SOURCE.txt` and the licence texts in `docs\licenses`.
+- Expand loads the text encoder once and drops it from system RAM before the DiT loads. This fixes "RAM // ... GB of system RAM is free" on 64 GB machines. The error now says how much RAM the worker holds.
 
 ## 3.0.1
 
