@@ -47,7 +47,7 @@ When signing is on, the staged native files and the setup executable are signed.
 2. Silent-install to `D:\VotionSplat_test`. The first line of `install_check.log` must be `RESULT: OK`.
 3. Rename one `.pyd`, append one byte to one `.dll`, and copy a 4 KB fake `.dll` into the folder. `doctor.py --mode full` must report MISSING, CHANGED, and BAD_IMAGE. Reinstall after each one.
 4. Silent-install must fail for a path with a space, a Program Files path, and a drive root. The reason is in the setup log.
-5. Install 3.0.1, add `models\keep.txt`, `outputs\keep.txt`, and a stale file inside `.venvs\seedvr2`, then install 3.0.2 over it. The keep files stay, the stale file is gone, and the result is OK.
+5. Install 3.0.2, add `models\keep.txt`, `outputs\keep.txt`, and a stale file inside `.venvs\seedvr2`, then install 3.0.3 over it. The keep files stay, the stale file is gone, and the result is OK.
 6. A silent install must refuse to run while VotionSplat is open from that folder.
 7. Run `build_installer.ps1` without `-Quick`. `SHA256SUMS.txt` must exist. `Setup-1.bin` plus `Setup.exe` rounded up to 512 bytes is 2000000000 bytes, because disk 1 holds both. Every later slice except the last is exactly 2000000000 bytes.
 

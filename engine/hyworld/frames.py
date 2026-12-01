@@ -13,7 +13,6 @@ from engine.hyworld.train_run import _link, _png_size
 
 FRAMES = ("expand", "x2", "x4")
 SCALES = {"expand": 1, "x2": 2, "x4": 4}
-CROP = {"x4": 1280}  # full 4x frames need over 24 GB of VRAM, so each step trains on a random square crop
 STAMP = "votion_frames.json"
 _STILLS = ("panorama_", "polar_")
 

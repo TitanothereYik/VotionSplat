@@ -161,10 +161,33 @@ def check_continue() -> None:
         check("Dataset changed" in continue_info(result)["reason"], continue_info(result)["reason"])
 
 
+def check_fit() -> None:
+    from engine.hyworld.train_fit import label, parse_smi, pick, smaller, step_pixels
+
+    check(pick("x4", 21.0, {}) == 1280, "24 GB card keeps the 1280 crop")
+    check(pick("x4", 23.0, {}) == 1280, "a full 24 GB card still uses the 1280 crop")
+    check(pick("x4", 27.0, {}) == 0, "a 32 GB card tries the whole 4x frame")
+    check(pick("x4", 45.0, {}) == 0, "48 GB card uses the whole 4x frame")
+    check(pick("x2", 21.0, {}) == 0, "24 GB card uses the whole 2x frame")
+    check(pick("expand", 21.0, {}) == 0, "expand stays full")
+    check(pick("expand", 10.0, {}) == 480, "a 12 GB card crops expand")
+    check(pick("x4", 13.0, {}) == 640, "16 GB card uses the 640 crop")
+    failed = {"0": {"fail_gb": 45.0}}
+    check(pick("x4", 45.0, failed) == 1920, "a failed whole frame steps to 1920")
+    check(smaller("x4", 0) == 1920 and smaller("x4", 1280) == 960 and smaller("x4", 640) is None, "ladder")
+    check(step_pixels(3328, 1920, 0) == 3328 * 1920, "full pixels")
+    check(step_pixels(3328, 1920, 1280) == 1280 * 1280, "square crop")
+    check(step_pixels(1664, 960, 1280) == 960 * 1280, "crop clamps to the frame")
+    check(parse_smi("NVIDIA RTX A5000, 24576, 4096\n") == ("NVIDIA RTX A5000", 24.0, 4.0), "smi")
+    check(parse_smi("nope") is None, "smi missing")
+    check("1280 crop" in label("x4", 1280) and "whole" in label("x4", 0), label("x4", 1280))
+
+
 def main() -> int:
     check_flags()
     check_poses_and_merge()
     check_continue()
+    check_fit()
     print("check_train_run ok")
     return 0
 

@@ -11,7 +11,8 @@ import threading
 from pathlib import Path
 
 from engine.hyworld.argv import stage_argv
-from engine.hyworld.frames import CROP, FRAMES, build_frames
+from engine.hyworld.frames import FRAMES, build_frames
+from engine.hyworld import train_fit as TF
 from engine.hyworld.paths import gs_result, hy_root
 from engine.hyworld.train_run import (
     AUTOSAVE_SEC,
@@ -43,6 +44,9 @@ class Loop:
         self._child: subprocess.Popen | None = None
         self._forward = False
         self._lock = threading.Lock()
+        self._oom = False
+        self._sky_ready = False
+        self._vram_mb = 0
 
     def _stdin(self) -> None:
         for line in sys.stdin:
@@ -97,9 +101,23 @@ class Loop:
             self._child = proc
             self._forward = forward
         assert proc.stdout is not None
+        self._oom = False
+        self._sky_ready = False
+        self._vram_mb = 0
         for line in proc.stdout:
             print(line, end="" if line.endswith("\n") else "\n", flush=True)
+            if "out of memory" in line.lower():
+                self._oom = True
+            if "views ready" in line:
+                self._sky_ready = True
+            if line.startswith("SPLAT\tvram\t"):
+                try:
+                    self._vram_mb = max(self._vram_mb, int(line.split("\t")[2]))
+                except (IndexError, ValueError):
+                    pass
         code = proc.wait()
+        if code == 0:
+            self._oom = False
         with self._lock:
             self._child = None
         return int(code)
@@ -128,12 +146,20 @@ class Loop:
             if run is None:
                 print("STATUS // No run to continue.", flush=True)
                 return 1
+            kept = str(run.get("frames") or "expand")
+            print(
+                f"STATUS // train fit frames={kept} patch={TF.label(kept, int(run.get('patch') or 0))} "
+                "(kept from this run)",
+                flush=True,
+            )
         else:
             try:
                 data_dir = build_frames(args.scene, args.frames, log=lambda line: print(line, flush=True))
             except (OSError, RuntimeError) as exc:
                 print(f"STATUS // training frames: {exc}", flush=True)
                 return 1
+            choice = TF.choose(args.frames)
+            print(choice["line"], flush=True)
             run = new_run(
                 result,
                 steps=max(100, int(args.steps)),
@@ -143,7 +169,7 @@ class Loop:
                 data_dir=data_dir,
                 every=max(1, int(args.difix_every)),
                 frames=args.frames,
-                patch=CROP.get(args.frames, 0),
+                patch=int(choice["patch"]),
             )
         threading.Thread(target=self._stdin, daemon=True).start()
         stop_once = int(args.stop_at) if int(args.stop_at) > 0 else None
@@ -226,6 +252,37 @@ class Loop:
                 except json.JSONDecodeError:
                     state = {}
             why = str(state.get("reason", ""))
+            frames = str(run.get("frames") or "expand")
+            patch = int(run.get("patch") or 0)
+            if self._oom:
+                if not self._sky_ready:
+                    print(
+                        "STATUS // train ran out of card memory before the first step. "
+                        "Sky depth is rendered at the full frame size, and one view did not fit",
+                        flush=True,
+                    )
+                    return 1
+                gpu = TF.read_gpu()
+                budget = max(0.0, gpu[2] - TF.RESERVE_GB) if gpu is not None else 0.0
+                TF.record_fail(frames, patch, budget)
+                nxt = TF.smaller(frames, patch)
+                if nxt is None:
+                    print(
+                        f"STATUS // train ran out of card memory at {TF.label(frames, patch)}, "
+                        "and that was the smallest crop",
+                        flush=True,
+                    )
+                    return 1
+                run["patch"] = nxt
+                write_run(result, run)
+                print(
+                    f"STATUS // train ran out of card memory at {TF.label(frames, patch)}; "
+                    f"retrying on {TF.label(frames, nxt)}",
+                    flush=True,
+                )
+                continue
+            if why in ("done", "stop", "fix") and self._vram_mb > 0:
+                TF.record_peak(frames, patch, self._vram_mb / 1024.0)
             if why == "done":
                 print("STATUS // training done", flush=True)
                 return 0

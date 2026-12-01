@@ -22,7 +22,8 @@ from PySide6.QtWidgets import (
 
 from app.widgets.sparkline import Sparkline
 from app.widgets.splat_view import SplatLiveView
-from engine.hyworld.frames import CROP, frame_options
+from engine.hyworld import train_fit
+from engine.hyworld.frames import frame_options
 from engine.hyworld.paths import gs_data, gs_result, hy_root, latest_checkpoint, votion_dir
 from engine.hyworld.train_run import DIFIX_PY, DIFIX_SRC, continue_info
 from engine.splat import defaults as D
@@ -299,11 +300,7 @@ class HySplatPage(QWidget):
                 "Upscaled frames replace the Expand frames. Panorama and polar views stay at the Expand size. "
                 "Each step renders more pixels, so training is slower."
             )
-        if key in CROP:
-            lines.append(
-                f"Full 4x frames do not fit in 24 GB, so each step trains on a random {CROP[key]}x{CROP[key]} crop "
-                "of the frame. Use more steps so every part of the frame is covered."
-            )
+        lines.append(train_fit.note(key))
         lines.extend(row["note"] for row in self._frame_rows if row["note"] and row["key"] != "expand")
         self.frames_hint.setText(" ".join(lines))
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.0.3
+
+- HiRes 4x training no longer crashes with "tensor a (832) must match tensor b (3328)". Depth and normal maps stay at the Expand size, and they are scaled up to the frame before sky depth is merged.
+- Train picks the crop from the free memory on this card. A 24 GB card still trains a 4x frame as a 1280 crop. A larger card uses more of the frame, and a step that runs out of memory retries on a smaller crop. Sky depth batches shrink the same way. The choice is saved in `models/train_fit.json`.
+
 ## 3.0.2
 
 - Home's model cards keep their full height and scroll on short windows.

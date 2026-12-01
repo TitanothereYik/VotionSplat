@@ -10,7 +10,7 @@
 
 ## Install
 
-1. Download every file of the release into one folder. That is `VotionSplat-3.0.2-Setup.exe` plus every `VotionSplat-3.0.2-Setup-*.bin` part. Setup stops if a part is missing or the wrong size.
+1. Download every file of the release into one folder. That is `VotionSplat-3.0.3-Setup.exe` plus every `VotionSplat-3.0.3-Setup-*.bin` part. Setup stops if a part is missing or the wrong size.
 2. Install to `C:\VotionSplat`, or another folder on a local drive. The folder must use plain English letters and numbers, must not contain spaces, and must not be Program Files or the root of a drive. The app stores models and outputs inside its own folder.
 3. Accept the licence. Setup installs the VC++ runtime, points the Python environments at the bundled Python, and checks every component. The result is `install_check.log` in the install folder.
 4. Open VotionSplat from the Start Menu.
