@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.0.5
+
+- The window icon, the top banner, and the GitHub banner are the new art. The GitHub page plays `docs/media/repo_banner.gif`. The installer welcome panel uses one frame of that same loop.
+
 ## 3.0.3
 
 - HiRes 4x training no longer crashes with "tensor a (832) must match tensor b (3328)". Depth and normal maps stay at the Expand size, and they are scaled up to the frame before sky depth is merged.
